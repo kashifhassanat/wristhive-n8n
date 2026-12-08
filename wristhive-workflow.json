@@ -96,6 +96,38 @@
         "mode": "runOnceForEachItem",
         "jsCode": "const draft = $json.output;\nconst idea = $('Gift idea').item.json.idea.trim();\nif (!idea || idea.length > 1200) throw new Error('Use an idea of 1 to 1200 characters.');\nfor (const platform of ['linkedin', 'x', 'instagram']) {\n  if (/[?\\u061f]/u.test(draft[platform])) throw new Error('The ' + platform + ' caption should be a product statement. Generate the drafts again.');\n  if (!draft[platform]?.trim()) throw new Error('Missing caption for ' + platform);\n}\nif (Array.from(draft.x).length > 279) throw new Error('X exceeds 279 characters. Run again with a shorter idea.');\nreturn {json: {idea, ...draft}};"
       }
+    },
+    {
+      "id": "69928614-4ce9-45c0-b9d7-d71e1d83b6df",
+      "name": "Draw gift picture",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        830,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8788/picture",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {idea:$json.idea,scene:$json.scene,palette:$json.palette,motif:$json.motif} }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "611d8120-efba-408e-9ad5-5f21c67cef93",
+      "name": "Prepare review sheet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1050,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const draft = $('Check drafts').item.json;\nconst escape = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');\nconst names = {linkedin:'LinkedIn', x:'X', instagram:'Instagram'};\nconst captions = Object.entries(names).map(([platform,name]) =>\n  '<h3>' + name + '</h3><p>' + escape(draft[platform]).replaceAll('\\n','<br>') + '</p>');\nconst picture = '<img width=\"240\" src=\"' + $json.picture + '\" alt=\"Gift illustration\">';\nreturn {json:{sheet:picture + captions.join(''), picture:$json.picture}};"
+      }
     }
   ],
   "connections": {
@@ -137,6 +169,28 @@
         [
           {
             "node": "Check drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check drafts": {
+      "main": [
+        [
+          {
+            "node": "Draw gift picture",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draw gift picture": {
+      "main": [
+        [
+          {
+            "node": "Prepare review sheet",
             "type": "main",
             "index": 0
           }
