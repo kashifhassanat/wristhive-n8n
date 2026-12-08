@@ -128,6 +128,99 @@
         "mode": "runOnceForEachItem",
         "jsCode": "const draft = $('Check drafts').item.json;\nconst escape = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');\nconst names = {linkedin:'LinkedIn', x:'X', instagram:'Instagram'};\nconst captions = Object.entries(names).map(([platform,name]) =>\n  '<h3>' + name + '</h3><p>' + escape(draft[platform]).replaceAll('\\n','<br>') + '</p>');\nconst picture = '<img width=\"240\" src=\"' + $json.picture + '\" alt=\"Gift illustration\">';\nreturn {json:{sheet:picture + captions.join(''), picture:$json.picture}};"
       }
+    },
+    {
+      "id": "e0adaf31-4304-44f9-8db9-5f0480371504",
+      "name": "Human review",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.4,
+      "position": [
+        1260,
+        0
+      ],
+      "parameters": {
+        "operation": "page",
+        "formFields": {
+          "values": [
+            {
+              "fieldType": "html",
+              "html": "={{ $json.sheet }}"
+            },
+            {
+              "fieldName": "decision",
+              "fieldLabel": "Review decision",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Approve"
+                  },
+                  {
+                    "option": "Reject"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "formTitle": "Review picture and captions",
+          "buttonLabel": "Save decision"
+        }
+      },
+      "webhookId": "b8f006b6-fa3b-4fb1-86f2-daa1e4226d65"
+    },
+    {
+      "id": "1854d175-89d2-422e-b82e-21cbdf75d2bb",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1480,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b0997c2a-1056-4b4f-a857-1f3a3c8a7ad4",
+              "leftValue": "={{ $json.decision }}",
+              "rightValue": "Approve",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1560d1cd-229b-4342-8917-6f2b19aa882d",
+      "name": "Rejected",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.4,
+      "position": [
+        1700,
+        225
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "Drafts rejected",
+        "completionMessage": "No calendar entries were added.",
+        "options": {}
+      },
+      "webhookId": "a683e0e4-ed87-4d0d-ab4d-763b9352b692"
     }
   ],
   "connections": {
@@ -191,6 +284,40 @@
         [
           {
             "node": "Prepare review sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare review sheet": {
+      "main": [
+        [
+          {
+            "node": "Human review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Human review": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Rejected",
             "type": "main",
             "index": 0
           }
