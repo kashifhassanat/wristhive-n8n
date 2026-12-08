@@ -32,9 +32,118 @@
         }
       },
       "webhookId": "83658cc3-bc69-43d0-8738-809518c7f4b5"
+    },
+    {
+      "id": "4a5a8d35-53d1-4eb4-a84b-fa68e8b32299",
+      "name": "Write for Wrist.Hive",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        250,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Wrist.Hive is a gift shop in Sargodha selling gift items. Speak as the shop to someone shopping for a gift. Write the actual post in plain English. Feature only the product or products named in the idea. Write as \"we\" or \"our\". Use the shop name only where it sounds natural. Carry over the occasion and product details supplied by the user in each caption.\n\nSound like a helpful shopkeeper. Use statements and finish with one simple invitation, such as “Message us for ring sizes”, “Visit Wrist.Hive to see the bracelets” or “DM us to order”. Use the requested invitation when one is given. Keep it short. A ring caption could read: \"Our rings make a lovely birthday gift. Message us for sizes.\" Use that example only for its voice. Never turn the idea into questions, a quiz, gift-buying advice or instructions to the writer. Do not invent prices, discounts, stock counts, materials, delivery promises or features. Mention an offer or exact price only if the user supplied it.\n\nAvoid these phrases: the perfect gift | game changer | revolutionary | must-have | buy now\n\nLinkedIn: Two short paragraphs. Introduce what we sell, then invite the reader to message us or visit the shop.\nX: One direct sales line under 280 characters, including spaces. No links, hashtags or emoji.\nInstagram: A short, conversational product caption and one invitation to act. Finish with two or three relevant hashtags.\n\nUse a different opening on each platform. For the artwork choose scene and palette, then design one small emblem for the gift tag in 5 to 10 motif layers. Coordinates are integer pairs from 0 to 1000. Rectangles, rings and ellipses use two ordered corners, polygons use at least three points. Colours must be six digit hex.\nGift idea: {{ $json.idea }}",
+        "hasOutputParser": true,
+        "batching": {
+          "batchSize": 1,
+          "delayBetweenBatches": 4000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 4000
+    },
+    {
+      "id": "bbe03b9d-8855-416e-8613-588cc4d09ee0",
+      "name": "Gemini Flash Lite",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        230,
+        220
+      ],
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      }
+    },
+    {
+      "id": "a5508a91-634d-43db-a3f6-42ae9a6c5649",
+      "name": "Caption and picture fields",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        440,
+        220
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\"type\": \"object\", \"properties\": {\"linkedin\": {\"type\": \"string\", \"pattern\": \"^[^?\\\\u061f]+$\"}, \"x\": {\"type\": \"string\", \"pattern\": \"^[^?\\\\u061f]+$\"}, \"instagram\": {\"type\": \"string\", \"pattern\": \"^[^?\\\\u061f]+$\"}, \"scene\": {\"type\": \"string\", \"enum\": [\"box\", \"basket\", \"plate\", \"booklet\", \"plate and booklet\", \"ring\", \"chocolates\", \"bracelet\", \"ring and bracelet\"]}, \"palette\": {\"type\": \"string\", \"enum\": [\"rose\", \"sage\", \"honey\", \"lilac\", \"blue\"]}, \"motif\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"required\": [\"shape\", \"color\", \"points\"], \"properties\": {\"shape\": {\"type\": \"string\", \"enum\": [\"polygon\", \"ellipse\", \"ring\", \"rectangle\", \"line\"]}, \"color\": {\"type\": \"string\"}, \"points\": {\"type\": \"array\", \"items\": {\"type\": \"integer\"}}}}}}, \"required\": [\"linkedin\", \"x\", \"instagram\", \"scene\", \"palette\", \"motif\"]}"
+      }
+    },
+    {
+      "id": "ff94cd24-81df-411a-aa1d-efb4c62281f3",
+      "name": "Check drafts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        610,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const draft = $json.output;\nconst idea = $('Gift idea').item.json.idea.trim();\nif (!idea || idea.length > 1200) throw new Error('Use an idea of 1 to 1200 characters.');\nfor (const platform of ['linkedin', 'x', 'instagram']) {\n  if (/[?\\u061f]/u.test(draft[platform])) throw new Error('The ' + platform + ' caption should be a product statement. Generate the drafts again.');\n  if (!draft[platform]?.trim()) throw new Error('Missing caption for ' + platform);\n}\nif (Array.from(draft.x).length > 279) throw new Error('X exceeds 279 characters. Run again with a shorter idea.');\nreturn {json: {idea, ...draft}};"
+      }
     }
   ],
-  "connections": {},
+  "connections": {
+    "Gift idea": {
+      "main": [
+        [
+          {
+            "node": "Write for Wrist.Hive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Flash Lite": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write for Wrist.Hive",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Caption and picture fields": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Write for Wrist.Hive",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write for Wrist.Hive": {
+      "main": [
+        [
+          {
+            "node": "Check drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
   "active": false,
   "settings": {
     "executionOrder": "v1",
