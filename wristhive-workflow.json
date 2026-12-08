@@ -1,0 +1,43 @@
+{
+  "name": "Wrist.Hive · Review and schedule",
+  "nodes": [
+    {
+      "id": "c701f0e9-2e21-4a2d-95b6-7a072cb2068d",
+      "name": "Gift idea",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.4,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "formTitle": "Wrist.Hive · New post",
+        "formDescription": "Name the product, the occasion and any offer you want to mention.",
+        "formFields": {
+          "values": [
+            {
+              "fieldName": "idea",
+              "fieldLabel": "Gift idea",
+              "fieldType": "textarea",
+              "requiredField": true,
+              "placeholder": "Feature rings as a birthday gift. Invite customers to message us for sizes."
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "path": "wristhive-project-one",
+          "buttonLabel": "Write drafts",
+          "appendAttribution": false
+        }
+      },
+      "webhookId": "83658cc3-bc69-43d0-8738-809518c7f4b5"
+    }
+  ],
+  "connections": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi"
+  }
+}
